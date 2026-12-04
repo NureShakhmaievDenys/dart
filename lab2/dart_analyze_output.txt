@@ -1,0 +1,3 @@
+$ dart analyze
+Analyzing lab2...
+No issues found!
