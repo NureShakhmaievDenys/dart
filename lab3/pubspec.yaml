@@ -1,0 +1,11 @@
+name: lab3_training_diary
+description: Laboratory work 3 - asynchronous training diary in Dart.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.26.3
