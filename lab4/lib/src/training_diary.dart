@@ -167,9 +167,18 @@ final class RemoteTip {
   final String author;
 
   /// Creates a tip from a DummyJSON quote object.
-  factory RemoteTip.fromJson(Map<String, Object?> json) =>
-      RemoteTip(json['quote'] as String, json['author'] as String);
+  factory RemoteTip.fromJson(Map<String, Object?> json) {
+    final text = json['quote'];
+    final author = json['author'];
+    if (text is! String || author is! String) {
+      throw const FormatException('Відповідь API не містить quote та author.');
+    }
+    return RemoteTip(text, author);
+  }
 }
+
+/// Default address of the public API used by the `tip` command.
+const defaultTipUrl = 'https://dummyjson.com/quotes/random';
 
 /// Client for REST API requests; a supplied [http.Client] makes it testable.
 final class TipClient {
@@ -179,21 +188,15 @@ final class TipClient {
 
   /// Gets a JSON tip from [uri], checking network, status and body errors.
   Future<RemoteTip> fetch(Uri uri) async {
-    try {
-      final response = await _client.get(uri);
-      if (response.statusCode < 200 || response.statusCode >= 300)
-        throw HttpException('HTTP ${response.statusCode}', uri: uri);
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, Object?>)
-        throw const FormatException('Очікується JSON-об’єкт.');
-      return RemoteTip.fromJson(decoded);
-    } on SocketException {
-      rethrow;
-    } on http.ClientException {
-      rethrow;
-    } on FormatException {
-      rethrow;
+    final response = await _client.get(uri);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw HttpException('HTTP ${response.statusCode}', uri: uri);
     }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, Object?>) {
+      throw const FormatException('Очікується JSON-об’єкт.');
+    }
+    return RemoteTip.fromJson(decoded);
   }
 
   /// Releases HTTP resources.
@@ -209,7 +212,8 @@ ArgParser buildCliParser() => ArgParser()
   ..addOption('distance')
   ..addOption('heart-rate')
   ..addOption('id')
-  ..addOption('import-file');
+  ..addOption('import-file')
+  ..addOption('tip-url', defaultsTo: defaultTipUrl);
 
 /// Runs list, add or import commands and returns a process exit code.
 Future<int> runCli(
@@ -230,6 +234,19 @@ Future<int> runCli(
     return 0;
   }
   try {
+    if (args.rest.first == 'tip') {
+      final client = http.Client();
+      final tipClient = TipClient(client);
+      try {
+        final uri = Uri.parse(args['tip-url'] as String);
+        final tip = await tipClient.fetch(uri);
+        writeOutput('Порада від ${tip.author}: ${tip.text}');
+      } finally {
+        tipClient.close();
+      }
+      return 0;
+    }
+
     final store = JsonTrainingStore(args['file'] as String);
     final repository = MemoryTrainingRepository(await store.load());
     switch (args.rest.first) {
@@ -291,6 +308,15 @@ Future<int> runCli(
   } on FileSystemException catch (error) {
     writeError('Помилка файлу: $error');
     return 74;
+  } on SocketException catch (error) {
+    writeError('Помилка мережі (SocketException): ${error.message}');
+    return 69;
+  } on http.ClientException catch (error) {
+    writeError('Помилка HTTP-клієнта (ClientException): ${error.message}');
+    return 69;
+  } on HttpException catch (error) {
+    writeError('Помилка відповіді API (HTTP): ${error.message}');
+    return 69;
   } on FormatException catch (error) {
     writeError('Помилка даних: ${error.message}');
     return 65;

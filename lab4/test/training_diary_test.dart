@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:lab4_training_diary/lab4_training_diary.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
@@ -110,6 +112,49 @@ void main() {
         Request('POST', Uri.parse('http://localhost/items'), body: '{bad'),
       );
       expect(response.statusCode, 400);
+    });
+  });
+
+  group('external REST client', () {
+    test('TipClient parses a successful MockClient response', () async {
+      final client = MockClient(
+        (_) async => http.Response.bytes(
+          utf8.encode('{"quote":"Рухайся","author":"Тренер"}'),
+          200,
+          headers: <String, String>{
+            'content-type': 'application/json; charset=utf-8',
+          },
+        ),
+      );
+      final tipClient = TipClient(client);
+
+      final tip = await tipClient.fetch(Uri.parse(defaultTipUrl));
+
+      expect(tip.text, 'Рухайся');
+      expect(tip.author, 'Тренер');
+      tipClient.close();
+    });
+
+    test('TipClient reports a non-success HTTP status', () async {
+      final client = MockClient((_) async => http.Response('not found', 404));
+      final tipClient = TipClient(client);
+
+      expect(
+        () => tipClient.fetch(Uri.parse(defaultTipUrl)),
+        throwsA(isA<HttpException>()),
+      );
+      tipClient.close();
+    });
+
+    test('TipClient reports malformed API JSON', () async {
+      final client = MockClient((_) async => http.Response('{bad', 200));
+      final tipClient = TipClient(client);
+
+      expect(
+        () => tipClient.fetch(Uri.parse(defaultTipUrl)),
+        throwsFormatException,
+      );
+      tipClient.close();
     });
   });
 }

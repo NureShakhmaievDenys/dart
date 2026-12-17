@@ -1,0 +1,22 @@
+Showing outdated packages.
+[*] indicates versions that are not the latest available.
+
+Package Name         Current   Upgradable  Resolvable  Latest   
+
+direct dependencies:
+http                 *1.6.0    1.7.0       1.7.0       1.7.0    
+
+dev_dependencies:   
+test                 *1.33.0   1.34.0      1.34.0      1.34.0   
+
+transitive dependencies:
+http_parser          *4.1.2    4.1.3       4.1.3       4.1.3    
+
+transitive dev_dependencies:
+_fe_analyzer_shared  *111.0.0  112.0.0     112.0.0     112.0.0  
+analyzer             *14.7.0   14.8.0      14.8.0      14.8.0   
+test_api             *0.7.15   0.7.16      0.7.16      0.7.16   
+test_core            *0.6.21   0.6.22      0.6.22      0.6.22   
+
+7 upgradable dependencies are locked (in pubspec.lock) to older versions.
+To update these dependencies, use `dart pub upgrade`.

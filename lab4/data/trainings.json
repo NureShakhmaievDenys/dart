@@ -1,0 +1,18 @@
+[
+  {
+    "id": "run-2026-10-02",
+    "date": "2026-10-02",
+    "activity": "біг",
+    "durationMinutes": 42,
+    "distanceKilometers": 7.2,
+    "heartRate": 148
+  },
+  {
+    "id": "swim-2026-10-04",
+    "date": "2026-10-04",
+    "activity": "плавання",
+    "durationMinutes": 35,
+    "distanceKilometers": 1.1,
+    "heartRate": 132
+  }
+]
